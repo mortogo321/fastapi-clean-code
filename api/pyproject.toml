@@ -1,22 +1,24 @@
 [project]
 name = "fastapi-clean-code"
-version = "0.1.0"
+version = "1.0.0"
 description = "Clean Architecture REST API with FastAPI, SQLAlchemy and PostgreSQL (Python port of max38/golang-clean-code-architecture)"
-requires-python = ">=3.14"
+license = "Apache-2.0"
+requires-python = "==3.15.*"
 dependencies = [
-    "alembic>=1.20.0",
+    "alembic>=1.20.1",
     "asyncpg>=0.32.0",
-    "bcrypt>=5.0.0",
-    "fastapi>=0.143.0",
-    "pydantic-settings>=2.15.0",
-    "pydantic[email]>=2.14.1",
+    # 5.1 has no wheel for Macs with an Intel processor, so its installation would need Rust there
+    "bcrypt>=5.0.0,<5.1",
+    "fastapi>=0.168.5",
+    "pydantic-settings>=2.16.4",
+    "pydantic[email]>=2.14.4",
     "pyjwt>=2.15.1",
-    "sqlalchemy[asyncio]>=2.1.4",
-    "uvicorn[standard]>=0.54.0",
+    "sqlalchemy[asyncio]>=2.1.10",
+    "uvicorn[standard]>=0.58.0",
 ]
 
 [build-system]
-requires = ["uv_build>=0.13.0,<0.14.0"]
+requires = ["uv_build>=0.14.0,<0.15.0"]
 build-backend = "uv_build"
 
 [tool.uv.build-backend]
@@ -24,7 +26,6 @@ module-name = "app"
 
 [tool.ruff]
 line-length = 100
-target-version = "py314"
 src = ["src", "tests"]
 
 [tool.ruff.lint]
@@ -51,9 +52,9 @@ filterwarnings = ["error"]
 
 [dependency-groups]
 dev = [
-    "httpx>=0.28.1",
-    "mypy>=2.4.0",
-    "pytest>=9.1.1",
-    "pytest-asyncio>=1.4.0",
-    "ruff>=0.17.0",
+    "httpx>=0.29.0",
+    "mypy>=2.5.0",
+    "pytest>=9.2.0",
+    "pytest-asyncio>=1.5.0",
+    "ruff>=0.17.8",
 ]

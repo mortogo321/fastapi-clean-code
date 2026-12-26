@@ -1,20 +1,12 @@
 from collections.abc import AsyncIterator
-from datetime import timedelta
 
 import httpx
 import pytest
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
-from app.config.crud_models import CRUD_MODELS
 from app.config.settings import Settings
+from app.infrastructure.fastapi.main import build_usecases
 from app.infrastructure.fastapi.server.server import create_app
-from app.interface.repositories.postgres.crud import PostgresCRUDRepository
-from app.interface.repositories.postgres.user import PostgresUserRepository
-from app.shared.authentication.jwt import JWTAuthentication
-from app.shared.authentication.password import PasswordHasher
-from app.usecases.application import Usecases
-from app.usecases.crud import CRUDUsecase
-from app.usecases.user import UserUsecase
 from tests.api.helpers import EMAIL, PASSWORD, bearer
 
 
@@ -22,22 +14,8 @@ from tests.api.helpers import EMAIL, PASSWORD, bearer
 async def real_client(
     settings: Settings, session_factory: async_sessionmaker[AsyncSession]
 ) -> AsyncIterator[httpx.AsyncClient]:
-    jwt_auth = JWTAuthentication(
-        secret_key=settings.secret_key.get_secret_value(),
-        issuer=settings.jwt_issuer,
-        access_expires=timedelta(seconds=settings.jwt_access_expires),
-        refresh_expires=timedelta(seconds=settings.jwt_refresh_expires),
-    )
     app = create_app(settings)
-    app.state.usecases = Usecases(
-        user=UserUsecase(PostgresUserRepository(session_factory), jwt_auth, PasswordHasher(4)),
-        crud=CRUDUsecase(
-            {
-                model.crud_slug(): PostgresCRUDRepository(session_factory, model)
-                for model in CRUD_MODELS
-            }
-        ),
-    )
+    app.state.usecases = build_usecases(settings, session_factory)
     transport = httpx.ASGITransport(app=app)
     async with httpx.AsyncClient(transport=transport, base_url="http://test") as client:
         yield client

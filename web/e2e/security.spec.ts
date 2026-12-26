@@ -15,7 +15,12 @@ test("sends the security headers", async ({ request }) => {
 });
 
 // After sign-in, `next` may only point back into the app (no open redirect).
-for (const next of ["https://evil.example/", "//evil.example/", "/\\evil.example/"]) {
+for (const next of [
+  "https://evil.example/",
+  "//evil.example/",
+  "/\\evil.example/",
+  "/..//evil.example/",
+]) {
   test(`ignores the off-site redirect target ${next}`, async ({ page, account }) => {
     await page.goto(`/login?next=${encodeURIComponent(next)}`);
     await submitLogin(page, account);

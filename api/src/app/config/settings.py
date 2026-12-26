@@ -1,19 +1,20 @@
-"""Configuration from environment variables and ``.env`` (port of config/config.go).
+"""Configuration from environment variables (port of config/config.go).
 
-``.env`` values may use ``${VAR:-default}``; real environment variables always win.
+An empty variable counts as not set.
 """
 
 from functools import lru_cache
+from importlib import metadata
 
 from pydantic import Field, SecretStr
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class Settings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="APP_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="APP_", env_ignore_empty=True)
 
     name: str = "FastAPI Clean Code"
-    version: str = "0.1.0"
+    version: str = metadata.version("fastapi-clean-code")
     secret_key: SecretStr = Field(min_length=32)
     jwt_access_expires: int = Field(default=900, gt=0, description="seconds")
     jwt_refresh_expires: int = Field(default=604_800, gt=0, description="seconds")
@@ -28,13 +29,13 @@ class Settings(BaseSettings):
 
 
 class PostgresSettings(BaseSettings):
-    model_config = SettingsConfigDict(env_prefix="POSTGRES_", env_file=".env", extra="ignore")
+    model_config = SettingsConfigDict(env_prefix="POSTGRES_", env_ignore_empty=True)
 
     host: str = "localhost"
     port: int = 5432
     user: str = "postgres"
     password: SecretStr
-    db: str = "postgres"
+    db: str = "fastapi_clean_code"
 
 
 @lru_cache

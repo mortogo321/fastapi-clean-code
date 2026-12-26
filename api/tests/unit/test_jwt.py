@@ -106,9 +106,10 @@ def test_missing_required_claim(claim: str) -> None:
         make_auth().parse_token(token, TokenType.ACCESS)
 
 
-def test_garbage_token() -> None:
+@pytest.mark.parametrize("token", ["", "not-a-jwt", "a.b.\ud800"])
+def test_garbage_token(token: str) -> None:
     with pytest.raises(TokenError, match="token is invalid"):
-        make_auth().parse_token("not-a-jwt", TokenType.ACCESS)
+        make_auth().parse_token(token, TokenType.ACCESS)
 
 
 def test_access_expiry_is_capped_at_refresh_expiry() -> None:

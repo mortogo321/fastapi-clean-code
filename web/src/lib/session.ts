@@ -29,7 +29,7 @@ type CookieJar = {
 /** Seconds until the token's `exp`; the signature is the API's business, not ours. */
 function secondsToExpiry(token: string): number | undefined {
   try {
-    const payload = JSON.parse(Buffer.from(token.split(".")[1], "base64url").toString());
+    const payload = JSON.parse(Buffer.from(token.split(".")[1] ?? "", "base64url").toString());
     if (typeof payload.exp !== "number") return undefined;
     return Math.max(0, payload.exp - Math.floor(Date.now() / 1000) - EXPIRY_MARGIN_SECONDS);
   } catch {
@@ -50,16 +50,18 @@ export function clearSessionCookies(jar: CookieJar) {
 
 /** TLS usually ends at a reverse proxy, so trust its forwarded protocol. */
 export function isSecureRequest(headers: { get(name: string): string | null }): boolean {
-  return headers.get("x-forwarded-proto")?.split(",")[0].trim() === "https";
+  return headers.get("x-forwarded-proto")?.split(",")[0]?.trim() === "https";
 }
 
-/** Only same-origin paths are accepted as post-login destinations (no open redirect). */
+/** Only paths of this app are accepted as the page after the login (no open redirect). */
 export function safeNextPath(value: unknown, fallback = "/dashboard"): string {
   if (typeof value !== "string" || !value.startsWith("/")) return fallback;
   const base = "http://localhost";
   try {
     const url = new URL(value, base);
-    return url.origin === base ? `${url.pathname}${url.search}` : fallback;
+    const path = `${url.pathname}${url.search}`;
+    // "/..//evil.example" has become "//evil.example", which is the address of another site.
+    return url.origin === base && !path.startsWith("//") ? path : fallback;
   } catch {
     return fallback;
   }

@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Card, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
-import { notFoundOn404, withSession } from "@/lib/auth";
+import { orNotFound, withSession } from "@/lib/auth";
 import { formatValue, humanize } from "@/lib/format";
 
 const PAGE_SIZE = 10;
@@ -18,7 +18,7 @@ export default async function DataListPage({ params, searchParams }: PageProps<"
   const page = Number.isInteger(requested) && requested > 0 ? requested : 1;
 
   const result = await withSession((token) => api.list(token, slug, page, PAGE_SIZE)).catch(
-    notFoundOn404,
+    orNotFound,
   );
   const { fields } = result.data_schema;
 

@@ -30,7 +30,6 @@ def settings() -> Settings:
         jwt_refresh_expires=3600,
         cors_origins=[],
         docs_enabled=False,
-        _env_file=None,
     )
 
 

@@ -96,7 +96,7 @@ test("shows an empty page past the last one", async ({ page, account }) => {
   await expect(page.getByText("1 record", { exact: true })).toBeVisible();
 });
 
-test("answers unknown models and other users' records with a 404", async ({
+test("answers unknown models, pages and other users' records with a 404", async ({
   page,
   api,
   account,
@@ -109,6 +109,7 @@ test("answers unknown models and other users' records with a 404", async ({
     `/data/users/${other.id}`,
     "/data/users/999999999",
     "/data/users/abc",
+    "/data/users?page=1000001",
   ]) {
     const response = await page.goto(path);
     expect(response?.status(), path).toBe(404);
