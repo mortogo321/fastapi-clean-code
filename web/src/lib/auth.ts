@@ -23,8 +23,8 @@ export async function withSession<T>(call: (token: string) => Promise<T>): Promi
   }
 }
 
-/** Turns an API 404 (unknown model or record) into the not-found page. */
-export function notFoundOn404(error: unknown): never {
-  if (error instanceof ApiError && error.status === 404) notFound();
+/** Shows the not-found page for an unknown model or record (404), or an impossible page (422). */
+export function orNotFound(error: unknown): never {
+  if (error instanceof ApiError && [404, 422].includes(error.status)) notFound();
   throw error;
 }

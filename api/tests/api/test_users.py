@@ -51,7 +51,27 @@ async def test_register_rejects_extra_and_multibyte_password(client: httpx.Async
         json={"email": EMAIL, "password": "ก" * 25, "first_name": "A", "last_name": "L"},
     )
     assert long_password.status_code == 422
-    assert long_password.json()["details"][0]["field"] == "password"
+    assert long_password.json()["details"] == [
+        {"field": "password", "message": "password must be at most 72 bytes"}
+    ]
+
+
+async def test_broken_json(client: httpx.AsyncClient) -> None:
+    response = await client.post(
+        "/api/v1/users/login",
+        content='{"email": }',
+        headers={"Content-Type": "application/json"},
+    )
+    assert response.status_code == 422
+    assert response.json()["details"] == [{"field": "body", "message": "JSON decode error"}]
+
+
+async def test_body_is_not_text(client: httpx.AsyncClient) -> None:
+    response = await client.post(
+        "/api/v1/users/login", content=b"\xff", headers={"Content-Type": "application/json"}
+    )
+    assert response.status_code == 400
+    assert response.json()["trace_id"] == "middleware-003"
 
 
 async def test_login_ok(client: httpx.AsyncClient) -> None:

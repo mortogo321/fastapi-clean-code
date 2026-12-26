@@ -51,11 +51,13 @@ export class ApiError extends Error {
   }
 }
 
+const TIMEOUT_MS = 10_000;
+
 type RequestOptions = { method?: "GET" | "POST"; body?: unknown; token?: string };
 
 async function request<T>(path: string, { method = "GET", body, token }: RequestOptions = {}) {
   // Read at call time so the URL comes from the runtime environment, not the build.
-  const baseUrl = process.env.API_URL ?? "http://localhost:8000";
+  const baseUrl = process.env.API_URL || "http://localhost:8000";
   const headers: Record<string, string> = { Accept: "application/json" };
   if (body !== undefined) headers["Content-Type"] = "application/json";
   if (token) headers.Authorization = `Bearer ${token}`;
@@ -65,6 +67,7 @@ async function request<T>(path: string, { method = "GET", body, token }: Request
     headers,
     body: body === undefined ? undefined : JSON.stringify(body),
     cache: "no-store",
+    signal: AbortSignal.timeout(TIMEOUT_MS),
   });
   if (response.status === 204) return undefined as T;
 

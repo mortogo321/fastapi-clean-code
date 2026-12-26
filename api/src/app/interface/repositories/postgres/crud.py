@@ -1,6 +1,7 @@
 """Read-only repository over a ``CRUDDataModel`` table (port of postgres/crud/crudRepository.go)."""
 
 import math
+import re
 from typing import Any
 
 from sqlalchemy import Select, func, select
@@ -11,6 +12,8 @@ from app.interface.repositories.postgres.orm import Base
 from app.shared.crud.avro_schema import generate_avro_schema
 
 _MAX_BIGINT = 2**63 - 1
+# At most as many digits as the largest key, because int() refuses very long numbers.
+_ID = re.compile(r"[1-9][0-9]{0,18}")
 
 
 class PostgresCRUDRepository:
@@ -67,7 +70,7 @@ class PostgresCRUDRepository:
 
 def _parse_id(record_id: str) -> int | None:
     """Ids arrive as path strings; anything that is not a valid BIGINT key matches no row."""
-    if not (record_id.isascii() and record_id.isdigit()):
+    if not _ID.fullmatch(record_id):
         return None
     value = int(record_id)
-    return value if 1 <= value <= _MAX_BIGINT else None
+    return value if value <= _MAX_BIGINT else None

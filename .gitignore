@@ -1,2 +1,16 @@
 .DS_Store
 .claude/
+.env
+
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+
+node_modules/
+web/.next/
+web/next-env.d.ts
+web/playwright-report/
+web/test-results/
+*.tsbuildinfo

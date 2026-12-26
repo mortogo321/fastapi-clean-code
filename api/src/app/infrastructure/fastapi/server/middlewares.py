@@ -37,26 +37,26 @@ async def _api_error(_: Request, error: APIError) -> JSONResponse:
     return _error_response(error.status_code, error.code, error.message, headers=error.headers)
 
 
+def _error_detail(error: dict[str, Any]) -> ErrorDetail:
+    source, *path = error["loc"]
+    # ("body", "password") -> "password". For broken JSON, the path is only a position in the text.
+    field = source if error["type"] == "json_invalid" or not path else ".".join(map(str, path))
+    return ErrorDetail(field=field, message=error["msg"].removeprefix("Value error, "))
+
+
 async def _validation_error(_: Request, error: RequestValidationError) -> JSONResponse:
-    details = [
-        # ("body", "password") -> "password"; keep the location when it is the only part.
-        ErrorDetail(
-            field=".".join(map(str, item["loc"][1:])) or str(item["loc"][0]), message=item["msg"]
-        )
-        for item in error.errors()
-    ]
+    details = [_error_detail(item) for item in error.errors()]
     message = "; ".join(f"{detail.field}: {detail.message}" for detail in details)
     return _error_response(
         status.HTTP_422_UNPROCESSABLE_CONTENT, ErrorCode.VALIDATION, message, details
     )
 
 
-async def _router_error(_: Request, error: HTTPException) -> JSONResponse:
-    # Raised by the router itself: unknown path (404) or method (405).
+async def _http_error(_: Request, error: HTTPException) -> JSONResponse:
+    # Raised by FastAPI itself: unknown path (404) or method (405), or an unreadable body (400).
+    code = ErrorCode.VALIDATION if error.status_code == 400 else ErrorCode.ROUTER_NOT_FOUND
     message = "router not found" if error.status_code == 404 else str(error.detail).lower()
-    return _error_response(
-        error.status_code, ErrorCode.ROUTER_NOT_FOUND, message, headers=error.headers
-    )
+    return _error_response(error.status_code, code, message, headers=error.headers)
 
 
 async def _internal_error(_: Request, __: Exception) -> JSONResponse:
@@ -69,6 +69,6 @@ async def _internal_error(_: Request, __: Exception) -> JSONResponse:
 EXCEPTION_HANDLERS: dict[int | type[Exception], Any] = {
     APIError: _api_error,
     RequestValidationError: _validation_error,
-    HTTPException: _router_error,
+    HTTPException: _http_error,
     Exception: _internal_error,
 }

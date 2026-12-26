@@ -1,0 +1,71 @@
+# All ports are open on this computer only
+
+services:
+  web:
+    build: web
+    environment:
+      API_URL: http://api:8000
+    ports:
+      - "127.0.0.1:${WEB_PORT:-3000}:3000"
+    depends_on:
+      api:
+        condition: service_healthy
+    restart: unless-stopped
+
+  api:
+    build: api
+    environment:
+      APP_SECRET_KEY: ${APP_SECRET_KEY:?run "make up", which creates .env}
+      # Without a value here, these are from .env. If they are not there, settings.py has a default.
+      APP_NAME:
+      APP_JWT_ACCESS_EXPIRES:
+      APP_JWT_REFRESH_EXPIRES:
+      APP_BCRYPT_ROUNDS:
+      APP_CORS_ORIGINS:
+      APP_DOCS_ENABLED:
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up", which creates .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fastapi_clean_code}
+    ports:
+      - "127.0.0.1:${API_PORT:-8000}:8000"
+    depends_on:
+      migrate:
+        condition: service_completed_successfully
+    restart: unless-stopped
+
+  # Runs once at every start, and applies new migrations
+  migrate:
+    build: api
+    command: ["alembic", "upgrade", "head"]
+    environment:
+      POSTGRES_HOST: ${POSTGRES_HOST:-db}
+      POSTGRES_PORT: 5432
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up", which creates .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fastapi_clean_code}
+    depends_on:
+      db:
+        condition: service_healthy
+
+  db:
+    image: postgres:19.0-alpine
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-postgres}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?run "make up", which creates .env}
+      POSTGRES_DB: ${POSTGRES_DB:-fastapi_clean_code}
+    ports:
+      - "127.0.0.1:${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql
+    healthcheck:
+      # With -h, because the image sets the database up with a server that has no network
+      test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 10s
+      start_period: 60s
+      start_interval: 1s
+    restart: unless-stopped
+
+volumes:
+  postgres_data:

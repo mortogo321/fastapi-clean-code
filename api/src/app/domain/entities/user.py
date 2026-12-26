@@ -16,7 +16,20 @@ def _check_bcrypt_limit(password: str) -> str:
     return password
 
 
-Name = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+def _check_nul(text: str) -> str:
+    # PostgreSQL cannot store this character.
+    if "\0" in text:
+        raise ValueError("must not contain the NUL character")
+    return text
+
+
+# One spelling per address: lower case, and an international domain in Unicode.
+Email = Annotated[EmailStr, AfterValidator(str.lower)]
+Name = Annotated[
+    str,
+    StringConstraints(strip_whitespace=True, min_length=1, max_length=100),
+    AfterValidator(_check_nul),
+]
 
 
 class UserEntity(BaseModel):
@@ -38,14 +51,14 @@ class _Request(BaseModel):
 
 
 class UserRegisterRequest(_Request):
-    email: Annotated[EmailStr, AfterValidator(str.lower)]
+    email: Email
     password: Annotated[str, Field(min_length=8), AfterValidator(_check_bcrypt_limit)]
     first_name: Name
     last_name: Name
 
 
 class UserLoginRequest(_Request):
-    email: Annotated[str, StringConstraints(strip_whitespace=True, to_lower=True, max_length=320)]
+    email: Email
     password: Annotated[str, Field(min_length=1), AfterValidator(_check_bcrypt_limit)]
 
 

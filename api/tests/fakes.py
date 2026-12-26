@@ -10,8 +10,6 @@ from app.domain.errors import EmailAlreadyRegisteredError
 from app.domain.models.user import UserModel, UserPermissionModel
 from app.shared.crud.avro_schema import generate_avro_schema
 
-_MAX_BIGINT = 2**63 - 1
-
 
 def _now() -> datetime:
     return datetime.now(UTC)
@@ -130,13 +128,8 @@ class FakeCRUDRepository:
         return [row for row in rows if row[self._owner_field] == owner_id]
 
     async def get_one_by_id(self, record_id: str, owner_id: int | None) -> DataResponse | None:
-        if not (record_id.isascii() and record_id.isdigit()):
-            return None
-        primary_key = int(record_id)
-        if not 1 <= primary_key <= _MAX_BIGINT:
-            return None
         for row in self._visible(owner_id):
-            if row["id"] == primary_key:
+            if str(row["id"]) == record_id:
                 return DataResponse(data=copy.deepcopy(row), data_schema=self._schema)
         return None
 

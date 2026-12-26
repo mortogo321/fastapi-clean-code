@@ -105,7 +105,7 @@ async def test_empty_table(session_factory: Factory) -> None:
 
 
 @pytest.mark.parametrize(
-    "record_id", ["abc", "0", "-1", "9223372036854775808", "\uff11", "", "1.5"]
+    "record_id", ["abc", "0", "-1", "9223372036854775808", "1" * 5000, "\uff11", "", "1.5"]
 )
 async def test_invalid_ids_match_nothing(session_factory: Factory, record_id: str) -> None:
     await add_users(session_factory, 1)

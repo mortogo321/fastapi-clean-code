@@ -74,7 +74,7 @@ class JWTAuthentication:
             )
         except jwt.ExpiredSignatureError as error:
             raise TokenError("token has expired") from error
-        except jwt.InvalidTokenError as error:
+        except (jwt.InvalidTokenError, UnicodeEncodeError) as error:
             raise TokenError("token is invalid") from error
         if claims["type"] != token_type:
             raise TokenError("token is invalid")

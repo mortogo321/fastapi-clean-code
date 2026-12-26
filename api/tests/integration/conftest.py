@@ -1,38 +1,50 @@
-"""Real PostgreSQL fixtures; the whole package is skipped unless TEST_DATABASE_URL is set."""
+"""A real PostgreSQL database, only for the tests. The migrations create its tables."""
 
+import asyncio
 import os
 from collections.abc import AsyncIterator
+from pathlib import Path
 
 import pytest
-from sqlalchemy import make_url
+from alembic import command
+from alembic.config import Config
+from sqlalchemy import text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
-from sqlalchemy.pool import NullPool
 
+from app.config.settings import get_postgres_settings
+from app.infrastructure.database.postgres.connector import postgres_session_factory, postgres_url
 from app.interface.repositories.postgres.orm import Base
 
-DATABASE_URL = os.environ.get("TEST_DATABASE_URL")
+# Only the server is from .env, so the tests never touch your data
+os.environ["POSTGRES_DB"] = "app_test"
 
 
-def pytest_collection_modifyitems(items: list[pytest.Item]) -> None:
-    if DATABASE_URL:
-        return
-    skip = pytest.mark.skip(reason="TEST_DATABASE_URL is not set")
-    for item in items:
-        if "integration" in item.path.parts:
-            item.add_marker(skip)
+async def _create_database() -> None:
+    url = postgres_url(get_postgres_settings())
+    engine = create_async_engine(url.set(database="postgres"), isolation_level="AUTOCOMMIT")
+    async with engine.connect() as connection:
+        databases = await connection.scalars(text("SELECT datname FROM pg_database"))
+        if url.database not in databases.all():
+            await connection.execute(text(f"CREATE DATABASE {url.database}"))
+    await engine.dispose()
+
+
+@pytest.fixture(scope="session")
+def migrations() -> Config:
+    """Create the tables, and return the configuration of Alembic."""
+    asyncio.run(_create_database())
+    config = Config(Path(__file__).parents[2] / "alembic.ini")
+    # Once up and down before the tests, because nothing else tries the way down
+    command.upgrade(config, "head")
+    command.downgrade(config, "base")
+    command.upgrade(config, "head")
+    return config
 
 
 @pytest.fixture
-async def session_factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
-    assert DATABASE_URL
-    # The schema is dropped below: refuse to touch anything but a dedicated test database.
-    assert make_url(DATABASE_URL).database == "app_test"
-    # Function-scoped engine without a pool: asyncpg connections never cross event loops.
-    engine = create_async_engine(DATABASE_URL, poolclass=NullPool)
-    try:
-        async with engine.begin() as connection:
-            await connection.run_sync(Base.metadata.drop_all)
-            await connection.run_sync(Base.metadata.create_all)
-        yield async_sessionmaker(engine, expire_on_commit=False)
-    finally:
-        await engine.dispose()
+async def session_factory(migrations: Config) -> AsyncIterator[async_sessionmaker[AsyncSession]]:
+    async with postgres_session_factory(get_postgres_settings()) as factory:
+        async with factory.begin() as session:
+            for table in reversed(Base.metadata.sorted_tables):
+                await session.execute(table.delete())
+        yield factory

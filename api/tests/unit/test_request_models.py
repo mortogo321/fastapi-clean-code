@@ -17,14 +17,20 @@ def register_payload(**overrides: Any) -> dict[str, Any]:
     return payload
 
 
-def test_register_lowercases_email() -> None:
-    request = UserRegisterRequest.model_validate(register_payload(email="Ada.L@Example.COM"))
-    assert request.email == "ada.l@example.com"
-
-
-def test_login_normalizes_email() -> None:
-    request = UserLoginRequest.model_validate({"email": "  Ada@Example.COM ", "password": "x"})
-    assert request.email == "ada@example.com"
+@pytest.mark.parametrize(
+    ("typed", "stored"),
+    [
+        ("Ada.L@Example.COM", "ada.l@example.com"),
+        ("  ada@example.com ", "ada@example.com"),
+        ("ada@MÜNCHEN.example.com", "ada@münchen.example.com"),
+        # Browsers send such a domain in this form
+        ("ada@xn--mnchen-3ya.example.com", "ada@münchen.example.com"),
+    ],
+)
+def test_register_and_login_agree_on_the_email(typed: str, stored: str) -> None:
+    register = UserRegisterRequest.model_validate(register_payload(email=typed))
+    login = UserLoginRequest.model_validate({"email": typed, "password": "x"})
+    assert (register.email, login.email) == (stored, stored)
 
 
 @pytest.mark.parametrize("password", ["a" * 8, "a" * 72, "ก" * 24])
@@ -53,20 +59,18 @@ def test_names_are_stripped() -> None:
 
 
 @pytest.mark.parametrize("field", ["first_name", "last_name"])
-@pytest.mark.parametrize("value", ["", "   ", "\t\n"])
-def test_empty_names_rejected(field: str, value: str) -> None:
+@pytest.mark.parametrize("value", ["", "   ", "\t\n", "a" * 101, "Ada\0"])
+def test_invalid_names_rejected(field: str, value: str) -> None:
     with pytest.raises(ValidationError):
         UserRegisterRequest.model_validate(register_payload(**{field: value}))
 
 
-def test_name_too_long_rejected() -> None:
+@pytest.mark.parametrize("email", ["not-an-email", "ada\0@example.com"])
+def test_invalid_email_rejected(email: str) -> None:
     with pytest.raises(ValidationError):
-        UserRegisterRequest.model_validate(register_payload(first_name="a" * 101))
-
-
-def test_invalid_email_rejected() -> None:
+        UserRegisterRequest.model_validate(register_payload(email=email))
     with pytest.raises(ValidationError):
-        UserRegisterRequest.model_validate(register_payload(email="not-an-email"))
+        UserLoginRequest.model_validate({"email": email, "password": "x"})
 
 
 def test_extra_keys_forbidden() -> None:

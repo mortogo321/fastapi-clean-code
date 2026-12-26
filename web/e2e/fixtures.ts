@@ -11,7 +11,8 @@ import {
 export { expect };
 
 /** The FastAPI service, called directly to set up users and sessions. */
-export const API_URL = process.env.E2E_API_URL ?? "http://localhost:8000";
+export const API_URL =
+  process.env.E2E_API_URL || `http://localhost:${process.env.API_PORT || 8000}`;
 
 export type Credentials = { email: string; password: string; firstName: string; lastName: string };
 export type Account = Credentials & { id: number };

@@ -1,10 +1,6 @@
-.venv
+*
+!src
+!alembic.ini
+!pyproject.toml
+!uv.lock
 **/__pycache__
-.mypy_cache
-.pytest_cache
-.ruff_cache
-**/.claude
-.env
-tests
-Dockerfile
-.dockerignore

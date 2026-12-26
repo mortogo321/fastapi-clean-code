@@ -3,7 +3,7 @@ import Link from "next/link";
 
 import { Card, PageHeader } from "@/components/ui";
 import { api } from "@/lib/api";
-import { notFoundOn404, withSession } from "@/lib/auth";
+import { orNotFound, withSession } from "@/lib/auth";
 import { formatValue, humanize } from "@/lib/format";
 
 export async function generateMetadata({
@@ -16,7 +16,7 @@ export async function generateMetadata({
 export default async function RecordPage({ params }: PageProps<"/data/[slug]/[id]">) {
   const { slug, id } = await params;
   const { data, data_schema } = await withSession((token) => api.record(token, slug, id)).catch(
-    notFoundOn404,
+    orNotFound,
   );
 
   return (

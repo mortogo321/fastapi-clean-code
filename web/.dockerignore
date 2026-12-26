@@ -1,7 +1,7 @@
-.git
-.next
-node_modules
-.env
-*.log
-Dockerfile
-.dockerignore
+*
+!src
+!next.config.ts
+!postcss.config.mjs
+!tsconfig.json
+!package.json
+!bun.lock
