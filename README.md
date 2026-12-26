@@ -10,9 +10,10 @@ An example of Clean Architecture in Python. Users sign up, log in, and look at t
 stored about them. The code that decides about this knows nothing of FastAPI or PostgreSQL, so the
 tests can check it without a server and without a database.
 
-It is a port of [golang-clean-code-architecture](https://github.com/max38/golang-clean-code-architecture),
-a template in Go, and adds a page. [The comparison](docs/go-comparison.md) shows which file became
-which, and what is different.
+The idea is not mine: I implemented it to a requirement that I was given. It is a port of
+[golang-clean-code-architecture](https://github.com/max38/golang-clean-code-architecture), a template
+in Go, and adds a page. [The comparison](docs/go-comparison.md) shows which file became which, and what
+is different.
 
 Built with FastAPI, SQLAlchemy, PostgreSQL and Next.js.
 
